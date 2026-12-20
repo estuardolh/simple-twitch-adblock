@@ -41,6 +41,11 @@ async function main() {
             startBlocking();
         }
 
+        if (adText && blocking && !miniVideo) {
+            // Mini player can mount after the ad banner; keep looking
+            trySwap();
+        }
+
         if (!adText && blocking) {
             stopBlocking();
         }
@@ -91,38 +96,69 @@ function startBlocking() {
     blocking = true;
     log("Ads starting...");
 
-    miniVideo = document.querySelector("div[data-test-selector=picture-by-picture-player-container] video");
-    miniVideoContainer = document.querySelector("div[data-test-selector=picture-by-picture-player-background]");
     muteButton = document.querySelector("button[data-a-target=player-mute-unmute-button]");
     volumeSlider = document.querySelector("input[data-a-target=player-volume-slider]");
 
-    if (!miniVideo) {
-        adText.textContent = "No mini player found -- auto muting instead. ";
-        restoreVolume = mainVideo.volume;
-        mainVideo.muted = true;
-
-        if (muteButton && volumeSlider) {
-            muteButton.style.cssText = "display: none !important;";
-            volumeSlider.style.cssText = "display: none !important;";
-        }
-        return;
-    }
-
-    adText.textContent = "Blocking ads. ";
-    mainVideo.insertAdjacentElement("afterend", miniVideo);
-
-    miniVideo.muted = false;
-    miniVideo.volume = mainVideo.volume;
+    // Mute the ad right away; trySwap() replaces it with the mini player if one exists
+    restoreVolume = mainVideo.volume;
     mainVideo.muted = true;
-
-    if (miniVideoContainer) {
-        miniVideoContainer.style.cssText = "display: none !important;";
-    }
 
     if (muteButton && volumeSlider) {
         muteButton.style.cssText = "display: none !important;";
         volumeSlider.style.cssText = "display: none !important;";
+    }
 
+    if (!trySwap()) {
+        adText.textContent = "No mini player found -- auto muting instead. ";
+    }
+}
+
+// Twitch renamed the picture-by-picture markup over time; newest first
+const MINI_VIDEO_SELECTORS = [
+    ".picture-by-picture-player .pbyp-player-instance video",
+    "div[data-test-selector=picture-by-picture-player-container] video",
+];
+
+function findMiniVideo() {
+    for (const selector of MINI_VIDEO_SELECTORS) {
+        const video = document.querySelector(selector);
+        if (video) {
+            log(`Mini player found with selector: ${selector}`);
+            return video;
+        }
+    }
+    return null;
+}
+
+// Moves the live-stream mini player over the ad. Returns true on success.
+// Called on ad start and then every tick while still in mute-only mode.
+function trySwap() {
+    const video = findMiniVideo();
+    if (!video) {
+        return false;
+    }
+
+    miniVideo = video;
+    miniVideoContainer = miniVideo.closest(".picture-by-picture-player")
+        ?? document.querySelector("div[data-test-selector=picture-by-picture-player-background]");
+
+    if (adText) {
+        adText.textContent = "Blocking ads. ";
+    }
+
+    mainVideo.insertAdjacentElement("afterend", miniVideo);
+    miniVideo.classList.add("STA__mini-video");
+    mainVideo.classList.add("STA__ad-hidden");
+
+    miniVideo.muted = false;
+    miniVideo.volume = restoreVolume ?? mainVideo.volume;
+    mainVideo.muted = true;
+
+    if (miniVideoContainer) {
+        miniVideoContainer.classList.add("STA__pbyp-moved");
+    }
+
+    if (muteButton && !customSlider) {
         customSlider = document.createElement("input");
         customSlider.type = "range";
         customSlider.min = 0;
@@ -137,13 +173,16 @@ function startBlocking() {
 
         muteButton.insertAdjacentElement("afterend", customSlider);
     }
+
+    log("Swapped ad for mini player");
+    return true;
 }
 
 function stopBlocking() {
     blocking = false;
     log("Ads ending...");
 
-    if (restoreVolume) {
+    if (restoreVolume !== null) {
         mainVideo.muted = restoreVolume === 0;
         mainVideo.volume = restoreVolume;
     }
@@ -152,6 +191,12 @@ function stopBlocking() {
         mainVideo.muted = miniVideo.volume === 0;
         mainVideo.volume = miniVideo.volume;
         miniVideo.remove();
+    }
+
+    mainVideo.classList.remove("STA__ad-hidden");
+
+    if (miniVideoContainer) {
+        miniVideoContainer.classList.remove("STA__pbyp-moved");
     }
 
     if (muteButton) {

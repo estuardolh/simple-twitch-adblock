@@ -62,3 +62,22 @@ html.STA__enabled div[data-a-target="video-ref"].video-player--stream-display-ad
     height: 100% !important;
     inset-inline-start: 0 !important;
 }
+
+/*********** Full-screen mid-roll: mini player swapped over the ad ***********/
+/* Live stream (moved from the chat column) covers the player area */
+html.STA__enabled video.STA__mini-video {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+}
+
+/* Ad video stays in place (Twitch's player logic) but is not shown */
+html.STA__enabled video.STA__ad-hidden {
+    visibility: hidden !important;
+}
+
+/* Empty picture-by-picture box left in the chat column */
+html.STA__enabled .STA__pbyp-moved {
+    display: none !important;
+}
