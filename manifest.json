@@ -2,7 +2,7 @@
     "manifest_version": 3,
     "name": "Simple Twitch Adblocker",
     "description": "An extension to block Twitch ads. Done the simplest possible way to avoid Twitch countermeasures. Ads will be automatically muted and the stream will continue playing over them (in lower resolution due to Twitch limitations).",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "icons": {
         "32": "icons/icon32.png",
         "48": "icons/icon48.png",
