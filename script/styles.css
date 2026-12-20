@@ -49,3 +49,16 @@
     height: 1.5rem;
     width: 1.5rem;
 }
+
+/*********** Squeezeback (L-shaped) stream display ad ***********/
+/* Ad iframe shown on the right and bottom of the player */
+html.STA__enabled div[data-test-selector="sda-wrapper"] {
+    display: none !important;
+}
+
+/* Twitch shrinks the video to make room for the ad; restore full size */
+html.STA__enabled div[data-a-target="video-ref"].video-player--stream-display-ad_squeezeback {
+    width: 100% !important;
+    height: 100% !important;
+    inset-inline-start: 0 !important;
+}

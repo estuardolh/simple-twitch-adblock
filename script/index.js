@@ -23,6 +23,9 @@ async function main() {
 
     if (!enabled) return;
 
+    // Scopes CSS rules (e.g. squeezeback display ad) to when the extension is enabled
+    document.documentElement.classList.add("STA__enabled");
+
     setInterval(async function () {
         if (href !== location.href) {
             newPage();
